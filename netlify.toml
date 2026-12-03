@@ -1,0 +1,15 @@
+# Netlify: builds the website in web/ (it reads ../runtime and ../VIDEO-PROMPT.md).
+[build]
+  base = "web"
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Video pages on any site (and AI chat previews) may load the runtime.
+[[headers]]
+  for = "/runtime/*"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+    Cache-Control = "public, max-age=3600"

@@ -1,0 +1,719 @@
+---
+import Base from "../layouts/Base.astro";
+import runtime from "../runtime-version.json";
+---
+<Base title="Framecast: AI animation to MP4, free in your browser">
+  <!-- Empty: what this is, and the one thing to do -->
+  <section id="empty" class="empty">
+    <div class="intro">
+      <h1>Turn an AI-made animation into an MP4.</h1>
+      <ol class="steps">
+        <li><a href="/prompt">Copy the prompt</a> and paste it into any AI chat with your script.</li>
+        <li>Save the <code>.html</code> file it gives you.</li>
+        <li>Drop it here. Check every shape, fix small things, export.</li>
+      </ol>
+    </div>
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept=".html,.htm,text/html" hidden />
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" /></svg>
+      <strong>Drop your video file</strong>
+      <span class="btn primary">Choose a file</span>
+      <small>An <code>.html</code> file made with the Framecast prompt</small>
+    </label>
+    <p class="error" id="openError" role="alert" hidden></p>
+
+    <section class="faq" aria-labelledby="faqTitle">
+      <h2 id="faqTitle">Questions</h2>
+      <dl>
+        <div><dt>What is Framecast?</dt><dd>A free tool that turns an animated video an AI chat writes as a single HTML file into an MP4 you can post on Instagram, TikTok, YouTube or WhatsApp.</dd></div>
+        <div><dt>Which AI can make the video?</dt><dd>Any chat that writes code, such as ChatGPT, Claude or Gemini. <a href="/prompt">Copy the prompt</a>, add your script, and paste both as one message.</dd></div>
+        <div><dt>Is my file uploaded anywhere?</dt><dd>No. The preview, the edits and the MP4 export all run in your browser. Nothing leaves your device.</dd></div>
+        <div><dt>Which sizes can I export?</dt><dd>One file exports as 16:9, 9:16, 1:1 or 4:5, at 720p or 1080p, 30 or 60 frames per second.</dd></div>
+        <div><dt>Which browsers work?</dt><dd>Chrome, Edge and Brave on a computer work best; they have the built-in video encoder Framecast uses.</dd></div>
+      </dl>
+    </section>
+  </section>
+
+  <!-- Loaded: watch, edit, export -->
+  <section id="loaded" class="loaded" hidden>
+    <div class="watch">
+      <div class="stage">
+        <div class="frame" id="frame" data-shape="16:9">
+          <iframe id="viewA" title="Video preview"></iframe>
+          <iframe id="viewB" title="Video preview (loading)" data-standby aria-hidden="true" tabindex="-1"></iframe>
+        </div>
+      </div>
+      <div class="transport">
+        <button class="btn ghost icon" id="toggle" aria-label="Pause" data-playing="true">
+          <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg>
+          <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" /></svg>
+        </button>
+        <input id="scrub" type="range" min="0" max="1" step="0.01" value="0" aria-label="Position" />
+        <span id="clock" class="clock">0.0 / 0.0</span>
+        <button class="btn ghost" id="replay">Replay</button>
+      </div>
+    </div>
+
+    <aside class="panel">
+      <div class="file">
+        <div>
+          <h2 id="fileTitle">Video</h2>
+          <p id="fileMeta" class="meta"></p>
+        </div>
+        <button class="btn ghost icon" id="close" aria-label="Close this video">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </div>
+
+      <div class="segmented shapes" id="shapes" role="group" aria-label="Shape">
+        <button data-shape="16:9" aria-pressed="true"><i style="aspect-ratio:16/9"></i>16:9</button>
+        <button data-shape="9:16" aria-pressed="false"><i style="aspect-ratio:9/16"></i>9:16</button>
+        <button data-shape="1:1" aria-pressed="false"><i style="aspect-ratio:1"></i>1:1</button>
+        <button data-shape="4:5" aria-pressed="false"><i style="aspect-ratio:4/5"></i>4:5</button>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button role="tab" id="tabExport" aria-selected="true" aria-controls="paneExport">Export</button>
+        <button role="tab" id="tabEdit" aria-selected="false" aria-controls="paneEdit">Edit</button>
+      </div>
+
+      <!-- Export -->
+      <div id="paneExport" role="tabpanel" class="pane">
+        <label class="field">Quality
+          <select id="quality">
+            <option value="720-30">Draft · 720p, 30 fps</option>
+            <option value="1080-30" selected>HD · 1080p, 30 fps</option>
+            <option value="1080-60">Smooth · 1080p, 60 fps</option>
+          </select>
+        </label>
+        <button class="btn primary wide" id="exportBtn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6" /></svg>
+          Export MP4
+        </button>
+        <div id="exporting" hidden>
+          <progress id="exportProgress" max="1" value="0"></progress>
+          <div class="row"><span id="exportStatus" role="status"></span><button class="btn ghost" id="cancelBtn">Cancel</button></div>
+        </div>
+        <p id="exportDone" class="meta" role="status" hidden></p>
+        <a class="btn" id="downloadAgain" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14" /></svg>
+          Download again
+        </a>
+        <p class="meta hint">Drop another file anywhere to switch. Space plays and pauses.
+          Blank preview? <button class="link" id="tab">Open the video in a new tab</button>.</p>
+      </div>
+
+      <!-- Edit -->
+      <div id="paneEdit" role="tabpanel" class="pane" hidden>
+        <p class="meta" id="pickHint">Click any text, image or chart in the video to change it.</p>
+
+        <div id="selected" class="selected" hidden>
+          <div class="row"><strong id="selLabel">Heading</strong><span class="meta" id="selScene"></span></div>
+          <button class="link small" id="selectParent" type="button">Select the block around it</button>
+          <label class="field" id="textField">Text<textarea id="selText" rows="3"></textarea></label>
+          <label class="field" id="countField">Number<input id="selCount" type="text" inputmode="decimal" /></label>
+          <div class="tools">
+            <div class="segmented mini" style="--n:3" role="group" aria-label="Alignment">
+              <button data-align="left" aria-label="Align left"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13" /></svg></button>
+              <button data-align="center" aria-label="Centre"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M5.5 18h13" /></svg></button>
+              <button data-align="right" aria-label="Align right"><svg viewBox="0 0 24 24"><path d="M4 6h16M10 12h10M7 18h13" /></svg></button>
+            </div>
+            <div class="segmented mini" style="--n:2" role="group" aria-label="Size">
+              <button id="smaller" aria-label="Smaller">A−</button>
+              <button id="bigger" aria-label="Bigger">A+</button>
+            </div>
+            <label class="swatch" title="Colour"><input type="color" id="selColor" aria-label="Colour" /></label>
+          </div>
+          <div class="field">
+            <span class="row">Padding
+              <button class="padlink" id="padLink" type="button" aria-pressed="false" title="Change all sides together">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 14.5l5-5M8 11l-2 2a3.5 3.5 0 0 0 5 5l2-2M16 13l2-2a3.5 3.5 0 0 0-5-5l-2 2" /></svg>
+                <span id="padLinkLabel">Each side</span>
+              </button>
+            </span>
+            <div class="pad" id="pad">
+              <label><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16" /><rect x="6" y="8" width="12" height="12" rx="1" /></svg><input data-side="top" type="number" min="0" max="600" step="1" aria-label="Padding top, px" /></label>
+              <label><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4v16" /><rect x="4" y="6" width="12" height="12" rx="1" /></svg><input data-side="right" type="number" min="0" max="600" step="1" aria-label="Padding right, px" /></label>
+              <label><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16" /><rect x="6" y="4" width="12" height="12" rx="1" /></svg><input data-side="bottom" type="number" min="0" max="600" step="1" aria-label="Padding bottom, px" /></label>
+              <label><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16" /><rect x="8" y="6" width="12" height="12" rx="1" /></svg><input data-side="left" type="number" min="0" max="600" step="1" aria-label="Padding left, px" /></label>
+            </div>
+          </div>
+          <label class="field">Scene length
+            <span class="suffix"><input id="sceneDur" type="number" min="1" max="60" step="0.5" placeholder="auto" /><span>s</span></span>
+          </label>
+          <button class="btn ghost danger" id="deleteBtn">Delete this</button>
+        </div>
+
+        <div class="whole">
+          <label class="field"><span class="row">Speed <span class="meta" id="paceValue">1.00×</span></span>
+            <input id="pace" type="range" min="0.5" max="2" step="0.05" value="1" aria-describedby="paceHint" />
+            <span class="meta" id="paceHint">Higher is faster.</span>
+          </label>
+          <div class="field" id="coloursField">Colours
+            <div class="colours" id="colours"></div>
+          </div>
+        </div>
+
+        <div class="row editActions">
+          <button class="btn ghost" id="undoBtn" disabled>Undo</button>
+          <button class="btn primary" id="downloadBtn" disabled>Download edited file</button>
+        </div>
+      </div>
+    </aside>
+  </section>
+
+  <div class="overlay" id="overlay" hidden><p>Drop to open</p></div>
+</Base>
+
+<style>
+  /* Empty state */
+  .empty { display: grid; gap: 28px; grid-template-columns: minmax(0, 1fr); align-items: center; min-height: 60dvh; }
+  @media (min-width: 900px) { .empty { grid-template-columns: 1fr 1.1fr; gap: 56px; } }
+  .steps { margin: 28px 0 0; padding-left: 1.4em; color: var(--muted); display: grid; gap: 10px; max-width: 46ch; }
+  .steps li::marker { font: 500 0.9em var(--mono); color: var(--ink); }
+  .drop { display: grid; justify-items: center; gap: 12px; text-align: center; padding: 56px 20px; cursor: pointer;
+          background: var(--surface); border: 1.5px dashed var(--line); border-radius: 12px; }
+  .drop:hover { border-color: var(--ink); }
+  .drop svg { width: 36px; height: 36px; fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .drop strong { font: 700 1.3rem var(--display); letter-spacing: -0.02em; }
+  .drop small { color: var(--muted); }
+  .error { color: var(--rec); margin: 0; grid-column: 1 / -1; }
+  .faq { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 32px; margin-top: 16px; }
+  .faq h2 { font-size: 1.35rem; margin-bottom: 16px; }
+  .faq dl { display: grid; gap: 18px 48px; margin: 0; }
+  @media (min-width: 900px) { .faq dl { grid-template-columns: 1fr 1fr; } }
+  .faq dt { font-weight: 600; }
+  .faq dd { margin: 4px 0 0; color: var(--muted); max-width: 60ch; }
+
+  /* Loaded */
+  .loaded { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
+  .watch, .panel { min-width: 0; }
+  @media (min-width: 900px) { .loaded { grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; } }
+  .stage { display: grid; place-items: center; background: var(--stage); border-radius: 10px; padding: 16px;
+           height: min(74dvh, 780px); min-height: 280px; }
+  .frame { aspect-ratio: 16 / 9; max-width: 100%; max-height: 100%; width: 100%; background: #000; overflow: hidden; }
+  .frame[data-shape="9:16"] { aspect-ratio: 9 / 16; width: auto; height: 100%; }
+  .frame[data-shape="1:1"] { aspect-ratio: 1; width: auto; height: 100%; }
+  .frame[data-shape="4:5"] { aspect-ratio: 4 / 5; width: auto; height: 100%; }
+  @media (max-width: 899px) {
+    .stage { height: auto; min-height: 0; padding: 8px; }
+    .frame { width: 100%; height: auto; }
+    .frame[data-shape="9:16"], .frame[data-shape="1:1"], .frame[data-shape="4:5"] { height: min(62dvh, 640px); width: auto; }
+  }
+  .frame { position: relative; }
+  .frame iframe { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border: 0; }
+  /* The standby frame renders the next version underneath, then swaps in. */
+  .frame iframe[data-standby] { opacity: 0; pointer-events: none; z-index: -1; }
+  .transport { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+  #scrub { flex: 1; min-width: 0; accent-color: var(--rec); height: 44px; }
+  .clock { font: 0.85rem var(--mono); color: var(--muted); white-space: nowrap; }
+  .icon { width: 44px; padding: 0; }
+  .icon svg, .mini svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #toggle .i-play { fill: currentColor; stroke: none; }
+  #toggle[data-playing="true"] .i-play, #toggle[data-playing="false"] .i-pause { display: none; }
+
+  .panel { display: grid; gap: 18px; align-content: start; }
+  .file { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
+  .file h2 { word-break: break-word; }
+  .meta { color: var(--muted); font-size: 0.88rem; margin: 4px 0 0; }
+  .segmented { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; background: var(--field); border-radius: 10px; }
+  .segmented button { display: grid; justify-items: center; align-content: center; gap: 5px; min-height: 56px; padding: 6px 2px;
+                      font: 500 0.8rem var(--mono); color: var(--muted); background: transparent; border: 0; border-radius: 7px; cursor: pointer; }
+  .segmented button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / 0.12); }
+  .segmented i { display: block; height: 20px; max-width: 32px; border: 1.5px solid currentColor; border-radius: 2px; }
+  .segmented.mini { grid-template-columns: repeat(var(--n), 40px); }
+  .segmented.mini button { min-height: 40px; font: 600 0.85rem var(--text); color: var(--ink); }
+  .segmented.mini button:hover { background: var(--surface); }
+  .segmented.mini svg { width: 18px; height: 18px; }
+
+  .tabs { display: flex; gap: 20px; border-bottom: 1px solid var(--line); }
+  .tabs button { all: unset; cursor: pointer; padding: 10px 0; font-weight: 600; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+  .tabs button:focus-visible { outline: 2px solid var(--rec); }
+  .pane { display: grid; gap: 14px; }
+  .field { display: grid; gap: 6px; font-weight: 600; font-size: 0.9rem; }
+  .field .meta { display: inline; font-weight: 400; margin-left: 6px; }
+  select, textarea, input[type="text"], input[type="number"] {
+    font: 400 0.95rem var(--text); min-height: 44px; padding: 8px 12px; border-radius: var(--radius); border: 1px solid var(--line);
+    background: var(--surface); color: var(--ink); width: 100%; }
+  textarea { resize: vertical; }
+  input[type="range"] { accent-color: var(--ink); width: 100%; }
+  .suffix { display: flex; align-items: center; gap: 8px; font-weight: 400; color: var(--muted); }
+  .suffix input { width: 110px; }
+  .wide { width: 100%; min-height: 52px; font-size: 1.02rem; }
+  #exportBtn svg { fill: currentColor; }
+  #downloadAgain svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  progress { width: 100%; height: 6px; accent-color: var(--rec); }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  #exporting .row { font-size: 0.88rem; color: var(--muted); }
+  .hint { border-top: 1px solid var(--line); padding-top: 14px; }
+  .link { all: unset; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+  .selected { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--select); border-radius: 10px; background: var(--surface); }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .swatch { display: block; width: 44px; height: 44px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); cursor: pointer; }
+  .swatch input, .colours input { width: 100%; height: 100%; border: 0; padding: 0; background: none; cursor: pointer; }
+  .pad { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .pad label { display: flex; align-items: center; gap: 4px; padding: 0 6px; min-height: 40px; border: 1px solid var(--line);
+               border-radius: var(--radius); background: var(--surface); font-weight: 400; }
+  .pad label:focus-within { border-color: var(--ink); }
+  .pad svg { width: 16px; height: 16px; flex: none; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; }
+  .pad input { all: unset; width: 100%; min-width: 0; font: 400 0.85rem var(--mono); color: var(--ink); }
+  .padlink { all: unset; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; font: 400 0.8rem var(--text); color: var(--muted);
+             padding: 4px 6px; border-radius: 6px; }
+  .padlink svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+  .padlink[aria-pressed="true"] { color: var(--ink); background: var(--field); }
+  .link.small { font-size: 0.85rem; color: var(--muted); justify-self: start; }
+  .danger { color: var(--rec); justify-self: start; padding: 0 4px; }
+  .whole { display: grid; gap: 14px; }
+  .colours { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px 10px; }
+  .colours label { display: flex; align-items: center; gap: 8px; min-width: 0; font: 400 0.8rem var(--mono); color: var(--muted); }
+  .colours label > b { font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .colours span.sw { width: 28px; height: 28px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); flex: none; }
+  .editActions { border-top: 1px solid var(--line); padding-top: 14px; }
+
+  .overlay { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center;
+             background: color-mix(in srgb, var(--paper) 88%, transparent); border: 2px dashed var(--ink); }
+  .overlay p { font: 700 1.8rem var(--display); letter-spacing: -0.03em; margin: 0; pointer-events: none; }
+</style>
+
+<script define:vars={{ runtimeHash: runtime.hash }}>
+  window.__runtimeHash = runtimeHash;
+</script>
+
+<script>
+  import { EditableVideo } from "../lib/editor";
+
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const runtimeUrl = new URL(`/runtime/v1.js?v=${(window as any).__runtimeHash}`, location.href).href;
+  // Two frames: the visible one, and a standby that loads the next version (after an edit
+  // or a shape change), seeks to the same moment, and only then swaps in. No flash.
+  let view = $<HTMLIFrameElement>("viewA");
+  let standby = $<HTMLIFrameElement>("viewB");
+  const scrub = $<HTMLInputElement>("scrub");
+
+  let video: EditableVideo | null = null;
+  let name = "";
+  let exporting: AbortController | null = null;
+  let editing = false;
+  let selectedId: string | null = null;
+  let now = 0;                    // current preview time, from the runtime
+  let isPlaying = true;
+  let pending: { t: number; pause: boolean; ready: boolean } | null = null; // standby's target
+
+  /** Put this site's runtime first in the page (after the doctype). A page may also link
+   *  the public copy itself (https://framecast.bruh.top/runtime/v1.js); the runtime only
+   *  installs once, so that second copy is ignored. */
+  function withRuntime(html: string) {
+    const tag = `<script src="${runtimeUrl}"></` + `script>`;
+    const m = /^\s*<!doctype[^>]*>/i.exec(html);
+    return m ? m[0] + tag + html.slice(m[0].length) : tag + html;
+  }
+
+  /** (Re)load the preview. Not sandboxed on purpose: a sandboxed (opaque-origin) frame is
+   *  drawn by a separate process, and some browsers/GPUs (Brave on Linux) show it black.
+   *  The page is the user's own file and this site keeps nothing sensitive. */
+  function play() {
+    pending = null;
+    standby.srcdoc = "";
+    if (video) view.srcdoc = withRuntime(video.previewHtml());
+  }
+  /** Load the current version in the standby frame at the same moment, then swap. */
+  function reload(pause: boolean) {
+    if (!video) return;
+    pending = { t: now, pause, ready: false };
+    standby.srcdoc = withRuntime(video.previewHtml());
+  }
+  function swap() {
+    [view, standby] = [standby, view];
+    view.removeAttribute("data-standby"); view.removeAttribute("aria-hidden"); view.removeAttribute("tabindex");
+    view.title = "Video preview";
+    standby.setAttribute("data-standby", ""); standby.setAttribute("aria-hidden", "true"); standby.tabIndex = -1;
+    standby.srcdoc = "";
+    pending = null;
+    markEditing();
+    renderSelection(); // panel values (padding, colour) come from the newly shown frame
+  }
+  /** After an edit: same moment, paused. */
+  function refresh() {
+    reload(true);
+    afterEdit();
+  }
+
+  // ----- Opening and closing files -----
+  async function open(file: File | undefined) {
+    if (!file || exporting) return;
+    const err = $("openError");
+    err.hidden = true;
+    if (!/\.html?$/i.test(file.name) && file.type !== "text/html") {
+      err.textContent = `“${file.name}” isn't an .html file. Drop the file the AI gave you.`;
+      err.hidden = false;
+      showEmpty();
+      return;
+    }
+    const html = await file.text();
+    forgetExport();
+    video = new EditableVideo(html);
+    name = file.name;
+    selectedId = null;
+    $("fileTitle").textContent = (/<title>([^<]*)<\/title>/i.exec(html)?.[1] || name).trim();
+    $("fileMeta").textContent = name;
+    $("exportDone").hidden = true;
+    $("empty").hidden = true;
+    $("loaded").hidden = false;
+    play();
+    afterEdit();
+    renderSelection();
+  }
+  function showEmpty() {
+    $("loaded").hidden = true;
+    $("empty").hidden = false;
+  }
+  function close() {
+    if (exporting) return;
+    if (video?.edited && !confirm("Close without downloading your edits?")) return;
+    video = null; name = "";
+    view.srcdoc = "";
+    forgetExport();
+    $<HTMLInputElement>("file").value = "";
+    showEmpty();
+  }
+  $<HTMLInputElement>("file").addEventListener("change", (e) => open((e.target as HTMLInputElement).files?.[0]));
+  $("close").addEventListener("click", close);
+
+  // Drag a file anywhere, including over the video (its frame is same-origin, so we can
+  // listen there too): a full-page overlay takes the drop.
+  const overlay = $("overlay");
+  const hasFiles = (e: DragEvent) => [...(e.dataTransfer?.types ?? [])].includes("Files");
+  const onEnter = (e: DragEvent) => { if (!hasFiles(e) || exporting) return; e.preventDefault(); overlay.hidden = false; };
+  addEventListener("dragenter", onEnter);
+  addEventListener("dragover", (e) => { if (hasFiles(e)) e.preventDefault(); });
+  overlay.addEventListener("dragleave", (e) => { if (e.target === overlay) overlay.hidden = true; });
+  overlay.addEventListener("drop", (e) => {
+    e.preventDefault(); overlay.hidden = true;
+    if (video?.edited && !confirm("Open the new file without downloading your edits?")) return;
+    open(e.dataTransfer?.files[0]);
+  });
+  addEventListener("drop", (e) => { e.preventDefault(); overlay.hidden = true; });
+
+  // ----- The preview frame: drag-to-open, and click-to-select while editing -----
+  for (const f of [view, standby]) f.addEventListener("load", () => {
+    const d = f.contentDocument;
+    if (!d?.head) return;
+    d.addEventListener("dragenter", onEnter as EventListener);
+    const st = d.createElement("style");
+    st.textContent = `
+      body.fc-edit, body.fc-edit * { cursor: pointer; }
+      [data-fc-hover] { outline: 2px dashed #2f6bff !important; outline-offset: 4px; }
+      [data-fc-sel] { outline: 3px solid #2f6bff !important; outline-offset: 4px; }`;
+    d.head.appendChild(st);
+    let hovered: Element | null = null;
+    d.addEventListener("mouseover", (e) => {
+      if (!editing) return;
+      hovered?.removeAttribute("data-fc-hover");
+      hovered = (e.target as Element).closest("[data-fc-id]");
+      if (hovered && hovered.tagName !== "SECTION") hovered.setAttribute("data-fc-hover", "");
+    });
+    d.addEventListener("mouseleave", () => hovered?.removeAttribute("data-fc-hover"));
+    // Capture phase, before the runtime's own click-to-pause.
+    d.addEventListener("click", (e) => {
+      if (!editing) return;
+      e.preventDefault(); e.stopPropagation();
+      const el = (e.target as Element).closest("[data-fc-id]");
+      select(el?.getAttribute("data-fc-id") ?? null);
+    }, true);
+    markEditing();
+  });
+  function markEditing() {
+    for (const f of [view, standby]) {
+      const d = f.contentDocument;
+      if (!d?.body) continue;
+      d.body.classList.toggle("fc-edit", editing);
+      d.querySelectorAll("[data-fc-sel]").forEach((e) => e.removeAttribute("data-fc-sel"));
+      if (editing && selectedId) d.querySelector(`[data-fc-id="${selectedId}"]`)?.setAttribute("data-fc-sel", "");
+    }
+  }
+
+  // ----- Playback: the runtime in the frame takes messages and reports its time -----
+  const send = (msg: object) => view.contentWindow?.postMessage(msg, "*");
+  let scrubbing = false;
+  addEventListener("message", (e) => {
+    const m = e.data;
+    if (!m?.framecast) return;
+    // The standby frame: bring it to the target moment, then swap it in once it's there.
+    if (pending && e.source === standby.contentWindow) {
+      const to = (msg: object) => standby.contentWindow?.postMessage(msg, "*");
+      if (m.framecast === "ready") {
+        to({ framecast: "seek", t: Math.min(pending.t, m.duration) });
+        if (pending.pause) to({ framecast: "pause" });
+        pending.ready = true;
+        $("fileMeta").textContent = `${name}${video?.edited ? " · edited" : ""} · ${Math.round(m.duration * 10) / 10} s`;
+      } else if (m.framecast === "time" && pending.ready && Math.abs(m.t - Math.min(pending.t, m.duration)) < 0.25) {
+        swap();
+      }
+      return;
+    }
+    if (e.source !== view.contentWindow) return;
+    if (m.framecast === "ready") {
+      $("fileMeta").textContent = `${name}${video?.edited ? " · edited" : ""} · ${Math.round(m.duration * 10) / 10} s`;
+      scrub.max = String(m.duration);
+      if (editing) { send({ framecast: "seek", t: Math.min(now, m.duration) }); send({ framecast: "pause" }); }
+    } else if (m.framecast === "time") {
+      now = m.t;
+      isPlaying = m.playing;
+      if (!scrubbing) scrub.value = String(m.t);
+      scrub.max = String(m.duration);
+      $("clock").textContent = `${m.t.toFixed(1)} / ${m.duration.toFixed(1)}`;
+      $("toggle").dataset.playing = String(m.playing);
+      $("toggle").setAttribute("aria-label", m.playing ? "Pause" : "Play");
+    }
+  });
+  $("toggle").addEventListener("click", () => send({ framecast: "toggle" }));
+  $("replay").addEventListener("click", () => send({ framecast: "restart" }));
+  scrub.addEventListener("pointerdown", () => { scrubbing = true; send({ framecast: "pause" }); });
+  scrub.addEventListener("input", () => send({ framecast: "seek", t: +scrub.value }));
+  scrub.addEventListener("change", () => { scrubbing = false; });
+  addEventListener("keydown", (e) => {
+    const t = e.target as HTMLElement;
+    if (e.key === " " && video && !t.closest("button, input, select, textarea")) { e.preventDefault(); send({ framecast: "toggle" }); }
+  });
+
+  $("shapes").addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest("button");
+    if (!b || exporting) return;
+    $("shapes").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    $("frame").dataset.shape = b.dataset.shape;
+    reload(!isPlaying); // the page lays itself out for the new shape
+  });
+
+  // ----- Tabs -----
+  function setTab(edit: boolean) {
+    editing = edit;
+    $("tabExport").setAttribute("aria-selected", String(!edit));
+    $("tabEdit").setAttribute("aria-selected", String(edit));
+    $("paneExport").hidden = edit;
+    $("paneEdit").hidden = !edit;
+    if (edit) send({ framecast: "pause" });
+    markEditing();
+  }
+  $("tabExport").addEventListener("click", () => setTab(false));
+  $("tabEdit").addEventListener("click", () => setTab(true));
+
+  // ----- Editing -----
+  function select(id: string | null) {
+    selectedId = id;
+    markEditing();
+    renderSelection();
+  }
+  const liveEl = () => (selectedId ? view.contentDocument?.querySelector<HTMLElement>(`[data-fc-id="${selectedId}"]`) : null);
+  const toHex = (rgb: string) => {
+    const m = rgb.match(/\d+(\.\d+)?/g);
+    return m ? "#" + m.slice(0, 3).map((v) => Math.round(+v).toString(16).padStart(2, "0")).join("") : "#000000";
+  };
+  function renderSelection() {
+    const info = video && selectedId ? video.describe(selectedId) : null;
+    $("selected").hidden = !info;
+    $("pickHint").hidden = !!info;
+    if (!info) return;
+    $("selLabel").textContent = info.label;
+    $("selScene").textContent = info.sceneNumber ? `Scene ${info.sceneNumber}` : "";
+    $("textField").hidden = info.text == null;
+    if (info.text != null && document.activeElement !== $("selText")) $<HTMLTextAreaElement>("selText").value = info.text;
+    $("countField").hidden = info.count == null;
+    if (info.count != null) $<HTMLInputElement>("selCount").value = info.count;
+    const live = liveEl();
+    if (live) $<HTMLInputElement>("selColor").value = toHex(getComputedStyle(live).color);
+    $<HTMLInputElement>("sceneDur").value = info.sceneDur;
+    $("deleteBtn").textContent = info.tag === "section" ? "Delete this scene" : "Delete this";
+    $("selectParent").hidden = !video!.parentId(selectedId!);
+    if (live) {
+      const cs = getComputedStyle(live);
+      document.querySelectorAll<HTMLInputElement>("#pad input").forEach((i) => {
+        if (document.activeElement !== i) i.value = String(Math.round(parseFloat((cs as any)["padding-" + i.dataset.side] ?? cs.getPropertyValue("padding-" + i.dataset.side)) || 0));
+      });
+    }
+    document.querySelectorAll<HTMLButtonElement>("[data-align]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.align === info.align)));
+  }
+  function afterEdit() {
+    $<HTMLButtonElement>("undoBtn").disabled = !video?.canUndo;
+    $<HTMLButtonElement>("downloadBtn").disabled = !video?.edited;
+    const speed = 1 / (video?.pace ?? 1); // the file stores pace (a stretch); the slider shows speed
+    $<HTMLInputElement>("pace").value = String(speed);
+    $("paceValue").textContent = `${speed.toFixed(2)}×`;
+    const box = $("colours");
+    box.replaceChildren();
+    const colours = video?.colours() ?? [];
+    $("coloursField").hidden = colours.length === 0;
+    for (const [n, hex] of colours) {
+      const l = document.createElement("label");
+      l.innerHTML = `<span class="sw"><input type="color" aria-label="--${n}"></span><b title="--${n}">--${n}</b>`;
+      const input = l.querySelector("input")!;
+      input.value = hex.length === 4 ? "#" + [...hex.slice(1)].map((c) => c + c).join("") : hex.slice(0, 7);
+      input.addEventListener("change", () => { video!.setColour(n, input.value); refresh(); });
+      box.appendChild(l);
+    }
+  }
+
+  let textTimer = 0;
+  $("selText").addEventListener("input", () => {
+    clearTimeout(textTimer);
+    textTimer = window.setTimeout(() => {
+      if (!video || !selectedId) return;
+      video.setText(selectedId, $<HTMLTextAreaElement>("selText").value);
+      refresh();
+    }, 450);
+  });
+  $("selCount").addEventListener("change", () => {
+    const v = $<HTMLInputElement>("selCount").value.trim();
+    if (video && selectedId && v && !isNaN(+v)) { video.setAttr(selectedId, "data-count", v); refresh(); }
+  });
+  // Alignment that works with the page's layout, not just text-align: an element in a flex
+  // column or grid moves itself (align-self / justify-self), and a flex container moves
+  // its contents (align-items / justify-content).
+  document.querySelectorAll<HTMLButtonElement>("[data-align]").forEach((b) => b.addEventListener("click", () => {
+    const live = liveEl();
+    if (!video || !selectedId || !live) return;
+    const a = b.dataset.align!;
+    const flex = { left: "flex-start", center: "center", right: "flex-end" }[a]!;
+    const styles: Record<string, string> = { "text-align": a };
+    const cs = getComputedStyle(live);
+    const parent = live.parentElement ? getComputedStyle(live.parentElement) : null;
+    if (/flex/.test(cs.display)) {
+      if (cs.flexDirection.startsWith("column")) styles["align-items"] = flex;
+      else styles["justify-content"] = flex;
+    } else if (/grid/.test(cs.display)) {
+      styles["justify-items"] = a === "center" ? "center" : a === "left" ? "start" : "end";
+    }
+    if (parent && /flex/.test(parent.display) && parent.flexDirection.startsWith("column")) styles["align-self"] = flex;
+    else if (parent && /grid/.test(parent.display)) styles["justify-self"] = a === "center" ? "center" : a === "left" ? "start" : "end";
+    else if (parent && /flex/.test(parent.display) && cs.display === "block") styles["margin-inline"] = a === "center" ? "auto" : "";
+    video.setStyles(selectedId, styles);
+    refresh(); renderSelection();
+  }));
+  // Padding per side, like a design tool: each box sets its own side (arrow keys nudge).
+  // With the link on, a change applies to all four sides.
+  let padLinked = false;
+  $("padLink").addEventListener("click", () => {
+    padLinked = !padLinked;
+    $("padLink").setAttribute("aria-pressed", String(padLinked));
+    $("padLinkLabel").textContent = padLinked ? "All sides" : "Each side";
+  });
+  document.querySelectorAll<HTMLInputElement>("#pad input").forEach((input) => input.addEventListener("change", () => {
+    const v = input.value.trim();
+    if (!video || !selectedId || v === "" || isNaN(+v)) return;
+    const px = `${Math.max(0, Math.round(+v))}px`;
+    const sides = padLinked ? ["top", "right", "bottom", "left"] : [input.dataset.side!];
+    video.setStyles(selectedId, Object.fromEntries(sides.map((s) => [`padding-${s}`, px])));
+    if (padLinked) document.querySelectorAll<HTMLInputElement>("#pad input").forEach((i) => (i.value = String(parseInt(px))));
+    refresh();
+  }));
+  $("selectParent").addEventListener("click", () => {
+    if (video && selectedId) select(video.parentId(selectedId));
+  });
+  const resize = (k: number) => {
+    const live = liveEl();
+    if (!video || !selectedId || !live) return;
+    const px = parseFloat(getComputedStyle(live).fontSize) || 32;
+    video.setStyle(selectedId, "font-size", `${Math.max(12, Math.round(px * k))}px`);
+    refresh();
+  };
+  $("smaller").addEventListener("click", () => resize(1 / 1.12));
+  $("bigger").addEventListener("click", () => resize(1.12));
+  $("selColor").addEventListener("change", () => {
+    if (!video || !selectedId) return;
+    video.setStyle(selectedId, "color", $<HTMLInputElement>("selColor").value);
+    refresh();
+  });
+  $("sceneDur").addEventListener("change", () => {
+    const info = video && selectedId ? video.describe(selectedId) : null;
+    if (!video || !info?.sceneId) return;
+    video.setSceneDur(info.sceneId, $<HTMLInputElement>("sceneDur").value);
+    refresh();
+  });
+  $("deleteBtn").addEventListener("click", () => {
+    if (!video || !selectedId) return;
+    video.remove(selectedId);
+    select(null);
+    refresh();
+  });
+  $("pace").addEventListener("input", () => { $("paceValue").textContent = `${(+$<HTMLInputElement>("pace").value).toFixed(2)}×`; });
+  $("pace").addEventListener("change", () => { video?.setPace(1 / +$<HTMLInputElement>("pace").value); refresh(); });
+  $("undoBtn").addEventListener("click", () => {
+    if (!video?.canUndo) return;
+    video.undo();
+    if (selectedId && !video.describe(selectedId)) selectedId = null;
+    refresh(); renderSelection();
+  });
+  $("downloadBtn").addEventListener("click", () => {
+    if (!video) return;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([video.fileHtml()], { type: "text/html" }));
+    a.download = name || "video.html";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+  });
+
+  // A normal top-level page (blob URL), for browsers that won't draw the frame.
+  let tabUrl = "";
+  $("tab").addEventListener("click", () => {
+    if (!video) return;
+    if (tabUrl) URL.revokeObjectURL(tabUrl);
+    tabUrl = URL.createObjectURL(new Blob([withRuntime(video.fileHtml())], { type: "text/html" }));
+    window.open(tabUrl, "_blank");
+  });
+
+  // ----- Export: rendered and encoded in this browser -----
+  /** 45 → "45 s", 125 → "2 min 5 s", 3600 → "60 min". */
+  const duration = (secs: number) => {
+    const s = Math.max(0, Math.ceil(secs));
+    if (s < 60) return `${s} s`;
+    const m = Math.floor(s / 60), r = s % 60;
+    return r ? `${m} min ${r} s` : `${m} min`;
+  };
+  const SHAPES: Record<string, [number, number]> = { "16:9": [16, 9], "9:16": [9, 16], "1:1": [1, 1], "4:5": [4, 5] };
+  $("exportBtn").addEventListener("click", async () => {
+    if (!video) return;
+    const [p, fps] = $<HTMLSelectElement>("quality").value.split("-").map(Number);
+    const [a, b] = SHAPES[$("frame").dataset.shape ?? "16:9"];
+    const even = (n: number) => Math.round(n / 2) * 2;
+    const [w, h] = a >= b ? [even((p * a) / b), p] : [p, even((p * b) / a)]; // short side = p
+    const status = $("exportStatus"), bar = $<HTMLProgressElement>("exportProgress");
+    exporting = new AbortController();
+    $("exportBtn").hidden = true; $("exporting").hidden = false; $("exportDone").hidden = true;
+    bar.value = 0;
+    status.textContent = "Starting…";
+    const started = performance.now();
+    try {
+      const { exportMp4 } = await import("../lib/exporter");
+      const blob = await exportMp4({
+        html: withRuntime(video.fileHtml()), width: w, height: h, fps, signal: exporting.signal,
+        onProgress: (i, n) => {
+          bar.value = i / n;
+          const secs = (performance.now() - started) / 1000, left = (secs / i) * (n - i);
+          status.textContent = `${Math.round((i / n) * 100)}% · about ${duration(left)} left`;
+        },
+      });
+      // Keep the finished MP4 so it can be saved again without re-rendering.
+      forgetExport();
+      const link = $<HTMLAnchorElement>("downloadAgain");
+      link.href = URL.createObjectURL(blob);
+      link.download = name.replace(/\.html?$/i, "") + `-${w}x${h}.mp4`;
+      link.hidden = false;
+      link.click();
+      $("exportDone").textContent = `Saved ${link.download} · ${(blob.size / 1e6).toFixed(1)} MB · ${duration((performance.now() - started) / 1000)}. Didn't get it? Download it again.`;
+    } catch (e) {
+      $("exportDone").textContent = (e as Error).name === "AbortError" ? "Export cancelled." : `Export failed: ${(e as Error).message}`;
+    } finally {
+      exporting = null;
+      $("exportBtn").hidden = false; $("exporting").hidden = true; $("exportDone").hidden = false;
+    }
+  });
+  $("cancelBtn").addEventListener("click", () => exporting?.abort());
+  /** Release the last exported MP4 (on a new export, or when the video is closed). */
+  function forgetExport() {
+    const link = $<HTMLAnchorElement>("downloadAgain");
+    if (link.href.startsWith("blob:")) URL.revokeObjectURL(link.href);
+    link.removeAttribute("href");
+    link.hidden = true;
+  }
+</script>

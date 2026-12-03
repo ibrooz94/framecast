@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Framecast</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <img src="icon.png" alt="" width="32" height="32">
+    <b>Framecast</b>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" class="tab active" data-tab="export" aria-selected="true">Export</button>
+    <button role="tab" class="tab" data-tab="components" aria-selected="false">Components <i class="dot" id="compDot" hidden></i></button>
+  </nav>
+</header>
+
+<main>
+  <!-- ============ EXPORT TAB ============ -->
+  <section id="tab-export" class="panel">
+    <div id="setupBanner" class="banner" hidden>
+      <div>
+        <b>One-time setup needed</b>
+        <p id="setupText">The app needs to download a couple of free tools before it can make videos.</p>
+      </div>
+      <button class="btn primary" id="setupBtn">Set up now</button>
+    </div>
+
+    <!-- Step A: pick a file -->
+    <div id="pickStep">
+      <div id="dropZone" class="drop">
+        <div class="dropIcon">⬆</div>
+        <h2>Drop an HTML animation here</h2>
+        <p class="muted">or</p>
+        <button class="btn primary big" id="chooseBtn">Choose file…</button>
+        <p class="hint">Made with the Framecast video prompt? Just drop the file in.</p>
+      </div>
+    </div>
+
+    <!-- Step B: preview + options -->
+    <div id="exportForm" hidden>
+      <div class="layout">
+        <div class="left">
+          <div class="frame" id="previewFrame"><iframe id="previewIframe" tabindex="-1" title="Preview"></iframe></div>
+          <div class="fileHead">
+            <div class="fileMeta">
+              <b id="fileName"></b>
+              <small id="fileDetails" class="muted"></small>
+            </div>
+            <button class="iconBtn" id="clearFileBtn" title="Close this file" aria-label="Close this file">×</button>
+          </div>
+          <p class="warnText" id="fileWarn" hidden></p>
+          <div class="fileBtns">
+            <button class="btn small" id="replayBtn">↻ Replay</button>
+            <button class="btn small" id="changeFileBtn">Change file…</button>
+          </div>
+        </div>
+
+        <div class="right">
+          <h3 class="label">Shape</h3>
+          <div class="seg" id="orientation">
+            <button data-v="landscape"><b>Landscape</b><small>16:9</small></button>
+            <button data-v="portrait"><b>Portrait</b><small>9:16</small></button>
+            <button data-v="square"><b>Square</b><small>1:1</small></button>
+          </div>
+          <p class="hint" id="orientHint"></p>
+
+          <h3 class="label">Quality</h3>
+          <div class="seg" id="quality">
+            <button data-v="draft"><b>Draft</b><small>720p</small></button>
+            <button data-v="hd" class="on"><b>HD</b><small>1080p</small></button>
+            <button data-v="smooth"><b>Smooth</b><small>1080p · 60 fps</small></button>
+          </div>
+
+          <h3 class="label">Computer load</h3>
+          <div class="seg" id="performance">
+            <button data-v="gentle"><b>Gentle</b><small>older PCs</small></button>
+            <button data-v="balanced"><b>Balanced</b><small>recommended</small></button>
+            <button data-v="fastest"><b>Fastest</b><small>all power</small></button>
+          </div>
+          <p class="hint" id="perfHint"></p>
+
+          <h3 class="label">Save to</h3>
+          <div class="saveto">
+            <div class="path" id="outPath" title=""></div>
+            <button class="btn" id="changeOut">Change…</button>
+          </div>
+
+          <button class="btn primary big wide" id="exportBtn">Export video</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Progress -->
+    <div id="exportProgress" class="card center" hidden>
+      <div class="previewBox"><img id="livePreview" alt=""></div>
+      <h3 id="stageText">Starting…</h3>
+      <div class="progress big"><i id="bar"></i></div>
+      <p class="stats" id="statsText">&nbsp;</p>
+      <button class="btn" id="cancelBtn">Cancel</button>
+    </div>
+
+    <!-- Done -->
+    <div id="exportDone" class="card center" hidden>
+      <div class="ok">✓</div>
+      <h3>Your video is ready</h3>
+      <p class="muted" id="doneText"></p>
+      <div class="actions center">
+        <button class="btn primary" id="openBtn">Play video</button>
+        <button class="btn" id="revealBtn">Show in folder</button>
+        <button class="btn ghost" id="againBtn">Export another</button>
+      </div>
+    </div>
+
+    <!-- Error -->
+    <div id="exportError" class="card center" hidden>
+      <div class="bad">!</div>
+      <h3>Something went wrong</h3>
+      <p class="err" id="errText"></p>
+      <div class="actions center">
+        <button class="btn primary" id="retryBtn">Try again</button>
+        <button class="btn" id="copyErrBtn">Copy details</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ COMPONENTS TAB ============ -->
+  <section id="tab-components" class="panel" hidden>
+    <h2 class="title">Components</h2>
+    <p class="muted">These free tools do the heavy lifting. They are downloaded once and kept on this computer,
+      so the app itself stays small.</p>
+    <div id="compList"></div>
+    <p class="hint" id="compDir"></p>
+    <h2 class="title small">This computer</h2>
+    <p class="muted" id="machineInfo"></p>
+  </section>
+</main>
+
+<div id="dropOverlay" class="dropOverlay" hidden><div>Drop to open</div></div>
+<div id="toast" class="toast" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

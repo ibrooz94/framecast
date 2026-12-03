@@ -1,0 +1,85 @@
+/*! Framecast runtime v1 styles. Override the tokens in your own :root { } */
+:root {
+  --bg: #ffffff; --ink: #0f172a; --muted: #5b6478; --accent: #2b7bf0; --accent2: #cfdcf3;
+  --card: #f3f6fb; --font: system-ui, "Segoe UI", Roboto, sans-serif;
+}
+
+/* Frame */
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); }
+body { font-family: var(--font); color: var(--ink); }
+#fc-stage { position: fixed; inset: 0; overflow: hidden; }
+/* Laid out at design size, then centred and scaled to the window (see applyShape). */
+#fc-canvas { position: absolute; left: 50%; top: 50%; transform-origin: center; overflow: hidden; background: var(--bg); }
+*, *::before, *::after { box-sizing: border-box; }
+
+/* Scenes: stacked vertically, inside the safe margins */
+.scene { position: absolute; inset: 0; opacity: 0; display: flex; flex-direction: column;
+         justify-content: center; gap: 28px; padding: 100px 140px; }
+.fc-portrait .scene { padding: 200px 90px; }
+.fc-square .scene { padding: 110px 100px; }
+.scene.center, .center { text-align: center; align-items: center; }
+.scene.top { justify-content: flex-start; }
+
+/* Type (data-font-heading sets --font-heading; it falls back to --font) */
+h1, h2, h3, .big, .tag { font-family: var(--font-heading, var(--font)); }
+h1 { font-size: 104px; line-height: 1.04; margin: 0; letter-spacing: -0.02em; font-weight: 800; }
+h2 { font-size: 68px; line-height: 1.1; margin: 0; letter-spacing: -0.01em; font-weight: 700; }
+h3 { font-size: 44px; margin: 0; font-weight: 700; }
+p { font-size: 38px; line-height: 1.35; margin: 0; color: var(--muted); }
+.fc-portrait h1 { font-size: 96px; }
+.big { font-size: 220px; line-height: 1; font-weight: 800; color: var(--accent); letter-spacing: -0.03em; }
+.small { font-size: 30px; color: var(--muted); }
+.accent { color: var(--accent); }
+.muted { color: var(--muted); }
+
+/* Bits */
+.rule { width: 140px; height: 12px; border-radius: 6px; background: var(--accent); }
+.tag { display: inline-block; align-self: flex-start; background: var(--accent); color: #fff; font-weight: 800;
+       font-size: 34px; padding: 10px 28px; border-radius: 40px; }
+.center .tag, .center .rule { align-self: center; }
+.card { background: var(--card); border-radius: 28px; padding: 44px; }
+.row { display: flex; gap: 48px; align-items: stretch; }
+.row > * { flex: 1; min-width: 0; }
+.fc-portrait .row { flex-direction: column; gap: 32px; }
+.list { display: flex; flex-direction: column; gap: 24px; font-size: 40px; margin: 0; padding: 0; list-style: none; }
+.grow { flex: 1; min-height: 0; }
+
+/* Bar chart: data-bars */
+.fc-bars { display: flex; align-items: stretch; gap: 48px; height: 520px; }
+.fc-bar { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; min-width: 0; }
+.fc-bar i { display: block; width: 100%; border-radius: 14px 14px 0 0; background: var(--accent2); }
+.fc-bar.hi i { background: var(--accent); }
+.fc-bar b { font-size: 34px; line-height: 1.2; margin-bottom: 12px; }
+.fc-bar span { font-size: 28px; line-height: 1.2; color: var(--muted); margin-top: 14px; white-space: nowrap; }
+
+/* Line chart: data-line */
+.fc-line { position: relative; height: 520px; display: flex; flex-direction: column; }
+.fc-plot { position: relative; flex: 1; }
+.fc-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.fc-plot polyline { fill: none; stroke: var(--accent); stroke-width: 8; stroke-linejoin: round; stroke-linecap: round; }
+.fc-area { fill: var(--accent); opacity: 0.12; }
+.fc-dot { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%;
+          background: var(--accent); box-shadow: 0 0 0 8px var(--bg); }
+.fc-dot b { position: absolute; bottom: 36px; left: 50%; transform: translateX(-50%); font-size: 36px; white-space: nowrap; }
+.fc-xl { position: relative; height: 56px; }
+.fc-xl span { position: absolute; top: 18px; transform: translateX(-50%); font-size: 28px; color: var(--muted); white-space: nowrap; }
+
+/* Progress bar: data-progress */
+.fc-progress { height: 28px; border-radius: 14px; background: var(--accent2); overflow: hidden; }
+.fc-progress i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+
+/* One page, every shape: tweak per shape with .fc-portrait / .fc-landscape / .fc-square
+   selectors, or show an element only in some shapes: data-show="portrait square". */
+.fc-landscape [data-show]:not([data-show~="landscape"]),
+.fc-portrait [data-show]:not([data-show~="portrait"]),
+.fc-square [data-show]:not([data-show~="square"]) { display: none !important; }
+.fc-portrait .fc-bars { gap: 28px; }
+.fc-square .row { gap: 32px; }
+
+/* Preview-only shape switcher (never part of the video) */
+#fc-shapes { position: fixed; right: 12px; bottom: 12px; display: flex; gap: 4px; padding: 4px;
+             border-radius: 10px; background: rgba(0,0,0,.55); opacity: .25; transition: opacity .2s;
+             font: 12px/1 system-ui, sans-serif; z-index: 9; }
+#fc-shapes:hover { opacity: 1; }
+#fc-shapes button { all: unset; cursor: pointer; color: #fff; padding: 6px 9px; border-radius: 7px; }
+#fc-shapes button.on { background: rgba(255,255,255,.25); }

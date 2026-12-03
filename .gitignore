@@ -1,0 +1,11 @@
+/Framecast-Windows
+/target
+/src-tauri/gen
+/dist
+
+# web
+web/node_modules/
+web/dist/
+web/.astro/
+web/public/runtime/
+web/src/runtime-version.json

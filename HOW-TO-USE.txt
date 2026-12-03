@@ -1,0 +1,18 @@
+FRAMECAST - HOW TO USE
+======================
+
+1. Run "Framecast" (either the installer, or the portable .exe
+   which needs no installing).
+   If Windows says "Windows protected your PC", click "More info", then "Run anyway".
+
+2. The first time only: click "Set up now". The app downloads two free tools
+   (about 155 MB). If the internet drops, just click Download again - it continues
+   where it stopped.
+
+3. Click "Choose file..." (or drag the .html video file onto the window).
+   Check the preview, pick the shape and quality, and click "Export video".
+   On an older or slow computer, choose "Gentle" under "Computer load".
+
+4. When it's done, click "Play video" or "Show in folder".
+   Videos are saved in your Videos folder, named after the file you chose,
+   unless you pick somewhere else.

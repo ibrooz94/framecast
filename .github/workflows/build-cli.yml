@@ -1,0 +1,59 @@
+name: Build CLI
+
+# framecast-cli for agents and scripts: Windows, Linux and macOS (Apple silicon).
+# Runs on demand, and on v* tags, where it attaches the archives to the release.
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  cli:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, name: framecast-cli-windows-x64, exe: framecast-cli.exe }
+          - { os: ubuntu-latest, name: framecast-cli-linux-x64, exe: framecast-cli }
+          - { os: macos-latest, name: framecast-cli-macos-arm64, exe: framecast-cli }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Test
+        run: cargo test -p framecast-core
+
+      - name: Build
+        run: cargo build --release -p framecast-core --bin framecast-cli
+
+      - name: Package
+        shell: bash
+        run: |
+          mkdir -p out/${{ matrix.name }}
+          cp target/release/${{ matrix.exe }} out/${{ matrix.name }}/
+          cp CLI.md out/${{ matrix.name }}/README.md
+          cd out
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            7z a ${{ matrix.name }}.zip ${{ matrix.name }}
+          else
+            tar czf ${{ matrix.name }}.tar.gz ${{ matrix.name }}
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: out/${{ matrix.name }}.*
+
+      - name: Attach to release (tags only)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: out/${{ matrix.name }}.*

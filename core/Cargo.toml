@@ -1,0 +1,37 @@
+[package]
+name = "framecast-core"
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/ibrooz94/framecast"
+description = "Renders Framecast video pages (HTML) to MP4 via headless Chromium + ffmpeg"
+
+[lib]
+name = "framecast_core"
+path = "src/lib.rs"
+
+[[bin]]
+name = "framecast-cli"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+chromiumoxide = { version = "0.9", default-features = false, features = ["bytes"] }
+futures = "0.3"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "process", "io-util", "sync", "time", "fs", "signal"] }
+base64 = "0.22"
+tempfile = "3"
+url = "2"
+serde_json = "1"
+serde = { version = "1", features = ["derive"] }
+reqwest = { version = "0.13", default-features = false, features = ["stream", "http2"] }
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+flate2 = "1"
+
+# TLS for component downloads: Windows' built-in SChannel (no C toolchain, smaller exe),
+# rustls everywhere else.
+[target.'cfg(windows)'.dependencies]
+reqwest = { version = "0.13", default-features = false, features = ["native-tls"] }
+
+[target.'cfg(not(windows))'.dependencies]
+reqwest = { version = "0.13", default-features = false, features = ["rustls"] }

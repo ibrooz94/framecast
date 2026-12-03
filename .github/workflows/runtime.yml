@@ -1,0 +1,31 @@
+name: Runtime
+
+# runtime/v1.js is the committed build of web/runtime/ that jsDelivr serves as the
+# fallback for video pages. Check it is up to date, then refresh jsDelivr's cache.
+
+on:
+  push:
+    branches: [main]
+    paths: ["web/runtime/**", "web/scripts/build-runtime.mjs", "runtime/v1.js"]
+  pull_request:
+    paths: ["web/runtime/**", "web/scripts/build-runtime.mjs", "runtime/v1.js"]
+
+jobs:
+  runtime:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Rebuild
+        run: node web/scripts/build-runtime.mjs
+
+      - name: Committed bundle matches the source
+        run: git diff --exit-code runtime/v1.js || { echo "::error::Run 'npm run runtime' in web/ and commit runtime/v1.js"; exit 1; }
+
+      - name: Purge jsDelivr cache
+        if: github.event_name == 'push'
+        run: curl -fsS https://purge.jsdelivr.net/gh/ibrooz94/framecast@main/runtime/v1.js

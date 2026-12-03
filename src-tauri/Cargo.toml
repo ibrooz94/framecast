@@ -1,0 +1,22 @@
+[package]
+name = "framecast"
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/ibrooz94/framecast"
+description = "Framecast desktop app: export HTML video pages to MP4"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+framecast-core = { path = "../core" }
+tauri = { version = "2", features = ["protocol-asset"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+anyhow = "1"
+serde_json = "1"
+tokio = { version = "1", features = ["sync"] }
+base64 = "0.22"
+dirs = "6"
