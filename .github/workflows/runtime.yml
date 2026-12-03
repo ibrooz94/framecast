@@ -53,6 +53,8 @@ jobs:
           fi
           mkdir -p /tmp/pub && (cd /tmp/pub && npm pack "framecast-runtime@$latest" >/dev/null && tar xzf framecast-runtime-*.tgz)
           if [ "${{ inputs.force }}" != "true" ] && cmp -s v1.js /tmp/pub/package/v1.js; then echo "npm already has this runtime ($latest)"; exit 0; fi
-          npm version --no-git-tag-version "$(node -p "const [a,b,c]='$latest'.split('.');[a,b,+c+1].join('.')")"
+          # Next version: package.json's if it's ahead (bump it there for a minor), else the next patch.
+          next=$(node -p "const v=s=>s.split('.').map(Number),[a,b,c]=v('$latest'),m=v(require('./package.json').version),bump=[a,b,c+1];(m[0]-bump[0]||m[1]-bump[1]||m[2]-bump[2])>0?m.join('.'):bump.join('.')")
+          npm version --no-git-tag-version --allow-same-version "$next"
           npm stage publish --access public
           echo "::notice::Staged framecast-runtime@$(node -p "require('./package.json').version"). Approve it on npmjs.com (or npm stage approve) to make it public."

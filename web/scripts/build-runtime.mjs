@@ -21,7 +21,10 @@ const plugins = readdirSync(join(src, "plugins"))
   .sort()
   .map((f) => readFileSync(join(src, "plugins", f), "utf8"));
 
-const bundle = [`window.__FRAMECAST_CSS__=${JSON.stringify(css)};`, engine, ...plugins].join("\n;");
+// The whole bundle installs once: a page may load a second copy (the site's or npm's)
+// after the host injected one, and that copy's plugins must not replace the first's.
+const bundle = "if (!window.Framecast) {\n" +
+  [`window.__FRAMECAST_CSS__=${JSON.stringify(css)};`, engine, ...plugins].join("\n;") + "\n}\n";
 writeFileSync(join(out, "v1.js"), bundle);
 // The same bundle, committed at the repo root and published to npm as framecast-runtime:
 // pages fall back to it (cdn.jsdelivr.net/npm/framecast-runtime@1/v1.js) when the site is blocked.

@@ -1,3 +1,4 @@
+if (!window.Framecast) {
 window.__FRAMECAST_CSS__="/*! Framecast runtime v1 styles. Override the tokens in your own :root { } */\n:root {\n  --bg: #ffffff; --ink: #0f172a; --muted: #5b6478; --accent: #2b7bf0; --accent2: #cfdcf3;\n  --card: #f3f6fb; --font: system-ui, \"Segoe UI\", Roboto, sans-serif;\n}\n\n/* Frame */\nhtml, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); }\nbody { font-family: var(--font); color: var(--ink); }\n#fc-stage { position: fixed; inset: 0; overflow: hidden; }\n/* Laid out at design size, then centred and scaled to the window (see applyShape). */\n#fc-canvas { position: absolute; left: 50%; top: 50%; transform-origin: center; overflow: hidden; background: var(--bg); }\n*, *::before, *::after { box-sizing: border-box; }\n\n/* Scenes: stacked vertically, inside the safe margins */\n.scene { position: absolute; inset: 0; opacity: 0; display: flex; flex-direction: column;\n         justify-content: center; gap: 28px; padding: 100px 140px; }\n.fc-portrait .scene { padding: 200px 90px; }\n.fc-square .scene { padding: 110px 100px; }\n.scene.center, .center { text-align: center; align-items: center; }\n.scene.top { justify-content: flex-start; }\n\n/* Type (data-font-heading sets --font-heading; it falls back to --font) */\nh1, h2, h3, .big, .tag { font-family: var(--font-heading, var(--font)); }\nh1 { font-size: 104px; line-height: 1.04; margin: 0; letter-spacing: -0.02em; font-weight: 800; }\nh2 { font-size: 68px; line-height: 1.1; margin: 0; letter-spacing: -0.01em; font-weight: 700; }\nh3 { font-size: 44px; margin: 0; font-weight: 700; }\np { font-size: 38px; line-height: 1.35; margin: 0; color: var(--muted); }\n.fc-portrait h1 { font-size: 96px; }\n.big { font-size: 220px; line-height: 1; font-weight: 800; color: var(--accent); letter-spacing: -0.03em; }\n.small { font-size: 30px; color: var(--muted); }\n.accent { color: var(--accent); }\n.muted { color: var(--muted); }\n\n/* Bits */\n.rule { width: 140px; height: 12px; border-radius: 6px; background: var(--accent); }\n.tag { display: inline-block; align-self: flex-start; background: var(--accent); color: #fff; font-weight: 800;\n       font-size: 34px; padding: 10px 28px; border-radius: 40px; }\n.center .tag, .center .rule { align-self: center; }\n.card { background: var(--card); border-radius: 28px; padding: 44px; }\n.row { display: flex; gap: 48px; align-items: stretch; }\n.row > * { flex: 1; min-width: 0; }\n.fc-portrait .row { flex-direction: column; gap: 32px; }\n.list { display: flex; flex-direction: column; gap: 24px; font-size: 40px; margin: 0; padding: 0; list-style: none; }\n.grow { flex: 1; min-height: 0; }\n\n/* Bar chart: data-bars */\n.fc-bars { display: flex; align-items: stretch; gap: 48px; height: 520px; }\n.fc-bar { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; min-width: 0; }\n.fc-bar i { display: block; width: 100%; border-radius: 14px 14px 0 0; background: var(--accent2); }\n.fc-bar.hi i { background: var(--accent); }\n.fc-bar b { font-size: 34px; line-height: 1.2; margin-bottom: 12px; }\n.fc-bar span { font-size: 28px; line-height: 1.2; color: var(--muted); margin-top: 14px; white-space: nowrap; }\n\n/* Line chart: data-line */\n.fc-line { position: relative; height: 520px; display: flex; flex-direction: column; }\n.fc-plot { position: relative; flex: 1; }\n.fc-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }\n.fc-plot polyline { fill: none; stroke: var(--accent); stroke-width: 8; stroke-linejoin: round; stroke-linecap: round; }\n.fc-area { fill: var(--accent); opacity: 0.12; }\n.fc-dot { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%;\n          background: var(--accent); box-shadow: 0 0 0 8px var(--bg); }\n.fc-dot b { position: absolute; bottom: 36px; left: 50%; transform: translateX(-50%); font-size: 36px; white-space: nowrap; }\n.fc-xl { position: relative; height: 56px; }\n.fc-xl span { position: absolute; top: 18px; transform: translateX(-50%); font-size: 28px; color: var(--muted); white-space: nowrap; }\n\n/* Progress bar: data-progress */\n.fc-progress { height: 28px; border-radius: 14px; background: var(--accent2); overflow: hidden; }\n.fc-progress i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }\n\n/* One page, every shape: tweak per shape with .fc-portrait / .fc-landscape / .fc-square\n   selectors, or show an element only in some shapes: data-show=\"portrait square\". */\n.fc-landscape [data-show]:not([data-show~=\"landscape\"]),\n.fc-portrait [data-show]:not([data-show~=\"portrait\"]),\n.fc-square [data-show]:not([data-show~=\"square\"]) { display: none !important; }\n.fc-portrait .fc-bars { gap: 28px; }\n.fc-square .row { gap: 32px; }\n\n/* Preview-only shape switcher (never part of the video) */\n#fc-shapes { position: fixed; right: 12px; bottom: 12px; display: flex; gap: 4px; padding: 4px;\n             border-radius: 10px; background: rgba(0,0,0,.55); opacity: .25; transition: opacity .2s;\n             font: 12px/1 system-ui, sans-serif; z-index: 9; }\n#fc-shapes:hover { opacity: 1; }\n#fc-shapes button { all: unset; cursor: pointer; color: #fff; padding: 6px 9px; border-radius: 7px; }\n#fc-shapes button.on { background: rgba(255,255,255,.25); }\n";
 ;/*! Framecast runtime v1
  *
@@ -459,28 +460,46 @@ window.__FRAMECAST_CSS__="/*! Framecast runtime v1 styles. Override the tokens i
 })();
 
 ;/*! Framecast plugin: confetti. Shipped plugins are injected with the runtime.
- *  Use: <div data-confetti="1.2"></div>  (burst at 1.2 s; data-count-pieces, data-len, data-colors)
+ *  Use: data-confetti="1.2" on any element: a burst from that element at 1.2 s.
+ *  On an empty element it bursts from the upper centre of the scene.
+ *  Options: data-pieces, data-len, data-colors.
+ *  The pieces live in their own layer over the scene, so the element keeps its layout.
  *  Shows how to write a plugin: build once, return a pure function of lt. */
 Framecast.plugin("confetti", (el, c) => {
   const at = +c.value || 0, len = c.num("len", 3), n = c.num("pieces", 90);
   const colors = (c.d.colors || "var(--accent),#ffb703,#fb5607,#8338ec,#06d6a0").split(",");
   const r = c.rng(7);
-  el.style.cssText += ";position:absolute;inset:0;pointer-events:none;overflow:hidden";
+  const scene = el.closest(".scene") || el.parentElement;
+  const empty = !el.children.length && !el.textContent.trim();
+  const layer = document.createElement("div");
+  layer.style.cssText = "position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:5";
+  scene.appendChild(layer);
   const bits = Array.from({ length: n }, (_, i) => {
     const b = document.createElement("i");
-    b.style.cssText = `position:absolute;left:50%;top:40%;width:${14 + r() * 12}px;height:${8 + r() * 8}px;` +
+    b.style.cssText = `position:absolute;left:0;top:0;width:${14 + r() * 12}px;height:${8 + r() * 8}px;` +
       `background:${colors[i % colors.length]};border-radius:2px;opacity:0`;
-    el.appendChild(b);
+    layer.appendChild(b);
     const a = r() * Math.PI * 2, v = 600 + r() * 900; // px/s
     return { b, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 700, spin: (r() - 0.5) * 1440 };
   });
+  // Burst origin in scene pixels (the canvas may be scaled, so undo the scale).
+  const origin = () => {
+    const sr = scene.getBoundingClientRect(), k = scene.offsetWidth / (sr.width || 1);
+    if (empty) return [scene.offsetWidth / 2, scene.offsetHeight * 0.4];
+    const er = el.getBoundingClientRect();
+    return [(er.left + er.width / 2 - sr.left) * k, (er.top + er.height / 2 - sr.top) * k];
+  };
   return (lt) => {
     const s = lt - at;
+    const live = s >= 0 && s <= len;
+    const [ox, oy] = live ? origin() : [0, 0];
     for (const p of bits) {
-      if (s < 0 || s > len) { p.b.style.opacity = 0; continue; }
-      const x = p.vx * s, y = p.vy * s + 1400 * s * s; // gravity
+      if (!live) { p.b.style.opacity = 0; continue; }
+      const x = ox + p.vx * s, y = oy + p.vy * s + 1400 * s * s; // gravity
       p.b.style.opacity = c.clamp((len - s) / 0.5);
       p.b.style.transform = `translate(${x}px,${y}px) rotate(${p.spin * s}deg)`;
     }
   };
 });
+
+}

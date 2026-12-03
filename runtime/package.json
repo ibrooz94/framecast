@@ -1,11 +1,22 @@
 {
   "name": "framecast-runtime",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Framecast video page runtime: plays <section> scenes as a video. Built from web/runtime/ in the Framecast repo.",
   "main": "v1.js",
-  "files": ["v1.js"],
+  "files": [
+    "v1.js"
+  ],
   "license": "MIT",
   "homepage": "https://framecast.bruh.top",
-  "repository": { "type": "git", "url": "git+https://github.com/ibrooz94/framecast.git", "directory": "runtime" },
-  "keywords": ["framecast", "video", "animation", "html-to-video"]
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ibrooz94/framecast.git",
+    "directory": "runtime"
+  },
+  "keywords": [
+    "framecast",
+    "video",
+    "animation",
+    "html-to-video"
+  ]
 }

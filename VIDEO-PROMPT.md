@@ -33,9 +33,10 @@ Make the video described at the end of this message as **one HTML file**, `<shor
 ```
 - Keep the two `<script>` lines and the `body > section ~ section` rule exactly as shown.
 - **Scenes:** each `<section>` is one scene, played in order. Its length is automatic (time to read it plus its animations); `data-dur="6"` overrides it. Keep one idea and at most about 25 words per scene. Transitions: `data-transition="slide|zoom|none"` (the default is a fade).
-- **Every shape from one file:** the same file exports as 9:16, 16:9 and 1:1; `data-size` is only the preview default. Stack content and use `.row` and `.grow`, not fixed positions. Sizes are in px with the short side 1080; text is at least 32 px. To adjust one shape, use `.fc-portrait`, `.fc-landscape` or `.fc-square` selectors, or `data-show="portrait square"` on an element.
+- **Every shape from one file:** the same file exports as 9:16, 16:9 and 1:1; `data-size` is only the preview default. Stack content and use `.row` and `.grow`, not fixed positions. To adjust one shape, use `.fc-portrait`, `.fc-landscape` or `.fc-square` selectors, or `data-show="portrait square"` on an element.
+- **Size: it's a video, not a web page.** The frame is 1920×1080 (or 1080×1920), viewed small on a phone. The built-in `h1 h2 h3 p .big .tag` sizes are already right: don't set `font-size` on them, and don't shrink them for portrait. Your own text is at least 40 px (labels 32 px), icons at least 96 px, logos and illustrations at least 240 px. Content fills most of the frame. Don't style `section` itself (padding, display, alignment): use `.center` or `.top`.
 - **Fonts:** any Google Fonts. `data-font` is for body text, `data-font-heading` for headings and big numbers, and `data-fonts="Caveat, Space Mono"` for extras you use by name in CSS.
-- **Colours:** set them in `:root` with the variables shown.
+- **Colours:** set them in `:root` with the variables shown. `--accent2` is a pale tint of `--accent` (chart bars, progress track), not a second brand colour; for extra colours add your own variables.
 - **Classes:** `h1 h2 h3 p`, `.big` (huge accent number), `.small .accent .muted`, `.rule` (accent line), `.tag` (pill), `.card`, `.row` (side by side; stacks in portrait), `.list`, `.grow` (fills the remaining space). On a scene: `.center` or `.top`.
 
 ## Motion
@@ -48,10 +49,10 @@ Times are seconds from the start of the scene.
 | `data-stagger="0.3"` (on a parent) | children rise in one after another |
 | `data-count="1200"` | counts up; options `data-from`, `data-prefix="$"`, `data-suffix="%"`, `data-decimals` |
 | `data-type` | types out the element's text |
-| `data-bars='[["Q1",820],…]'` | bar chart with values; `data-hi="2"` highlights a bar (default: the last) |
+| `data-bars='[["Q1",820],…]'` | bar chart with values; `data-hi="2"` highlights the 2nd bar (counting from 1; default: the last) |
 | `data-line='[["Jan",4],…]'` | line chart, with the value riding the tip |
 | `data-progress="0.7"` | bar that fills to 70% |
-| `data-confetti="1.2"` | confetti burst at 1.2 s |
+| `data-confetti="1.2"` | confetti burst at 1.2 s, from the element it's on |
 | `data-draw` (on an SVG shape or group) | its strokes draw themselves in, one after another; `data-gap="0.12"` |
 | `data-cycle` (on a parent) | children take turns in one spot, slot-machine style; `data-step="1.2"`; the last one stays |
 
