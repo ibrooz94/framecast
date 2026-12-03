@@ -23,8 +23,8 @@ const plugins = readdirSync(join(src, "plugins"))
 
 const bundle = [`window.__FRAMECAST_CSS__=${JSON.stringify(css)};`, engine, ...plugins].join("\n;");
 writeFileSync(join(out, "v1.js"), bundle);
-// The same bundle, committed at the repo root: pages fall back to it through jsDelivr
-// (cdn.jsdelivr.net/gh/ibrooz94/framecast@main/runtime/v1.js) when the site is blocked.
+// The same bundle, committed at the repo root and published to npm as framecast-runtime:
+// pages fall back to it (cdn.jsdelivr.net/npm/framecast-runtime@1/v1.js) when the site is blocked.
 mkdirSync(join(here, "../../runtime"), { recursive: true });
 writeFileSync(join(here, "../../runtime/v1.js"), bundle);
 // Content hash, so the player asks for ?v=<hash> and never runs a stale cached copy.

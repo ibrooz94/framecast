@@ -2,7 +2,7 @@
 //! Framecast website, in `web/runtime/`, and is published as one script at
 //! `<site>/runtime/v1.js`. The app doesn't ship its own copy: it downloads that script and
 //! keeps the last good copy in its components folder, so exports still work offline. If the
-//! site can't be reached, it tries the copy committed to the repo, through jsDelivr
+//! site can't be reached, it tries the npm copy (`framecast-runtime`), through jsDelivr
 //! ([`MIRROR_URL`]).
 //!
 //! Overrides:
@@ -18,8 +18,8 @@ use anyhow::{anyhow, bail, Context, Result};
 /// The deployed website (or set `FRAMECAST_WEB_URL`).
 pub const DEFAULT_WEB_URL: &str = "https://framecast.bruh.top";
 
-/// The same bundle, committed at `runtime/v1.js` in the public repo, served by jsDelivr.
-pub const MIRROR_URL: &str = "https://cdn.jsdelivr.net/gh/ibrooz94/framecast@main/runtime/v1.js";
+/// The same bundle, published to npm from `runtime/`, served by jsDelivr.
+pub const MIRROR_URL: &str = "https://cdn.jsdelivr.net/npm/framecast-runtime@1/v1.js";
 
 pub fn web_url() -> String {
     std::env::var("FRAMECAST_WEB_URL")

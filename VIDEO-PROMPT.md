@@ -15,7 +15,7 @@ Make the video described at the end of this message as **one HTML file**, `<shor
 <meta charset="utf-8">
 <title>Title</title>
 <script src="https://framecast.bruh.top/runtime/v1.js"></script>
-<script>window.Framecast||document.write('<script src="https://cdn.jsdelivr.net/gh/ibrooz94/framecast@main/runtime/v1.js"><\/script>')</script>
+<script>window.Framecast||document.write('<script src="https://cdn.jsdelivr.net/npm/framecast-runtime@1/v1.js"><\/script>')</script>
 <style>
   body > section ~ section { display: none; } /* still of scene 1 if no runtime loads */
   :root { --bg: #fff; --ink: #111; --muted: #666; --accent: #e4572e; --accent2: #f3d9cf; --card: #f5f5f5; }

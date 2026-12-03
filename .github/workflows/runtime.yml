@@ -1,14 +1,21 @@
 name: Runtime
 
-# runtime/v1.js is the committed build of web/runtime/ that jsDelivr serves as the
-# fallback for video pages. Check it is up to date, then refresh jsDelivr's cache.
+# runtime/v1.js is the committed build of web/runtime/. It's published to npm as
+# framecast-runtime, which video pages load through jsDelivr when the site is blocked.
+# Checks the committed build is current; on main, publishes the next 1.x if it changed.
+# npm auth: trusted publishing (no token), set up on the package's npm settings page.
 
 on:
   push:
     branches: [main]
-    paths: ["web/runtime/**", "web/scripts/build-runtime.mjs", "runtime/v1.js"]
+    paths: ["web/runtime/**", "web/scripts/build-runtime.mjs", "runtime/**"]
   pull_request:
-    paths: ["web/runtime/**", "web/scripts/build-runtime.mjs", "runtime/v1.js"]
+    paths: ["web/runtime/**", "web/scripts/build-runtime.mjs", "runtime/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # npm trusted publishing
 
 jobs:
   runtime:
@@ -19,6 +26,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          registry-url: https://registry.npmjs.org
 
       - name: Rebuild
         run: node web/scripts/build-runtime.mjs
@@ -26,6 +34,18 @@ jobs:
       - name: Committed bundle matches the source
         run: git diff --exit-code runtime/v1.js || { echo "::error::Run 'npm run runtime' in web/ and commit runtime/v1.js"; exit 1; }
 
-      - name: Purge jsDelivr cache
-        if: github.event_name == 'push'
-        run: curl -fsS https://purge.jsdelivr.net/gh/ibrooz94/framecast@main/runtime/v1.js
+      - name: Publish to npm if changed
+        if: github.event_name != 'pull_request'
+        working-directory: runtime
+        run: |
+          npm install -g npm@latest >/dev/null
+          major=$(node -p "require('./package.json').version.split('.')[0]")
+          latest=$(npm view "framecast-runtime@$major" version 2>/dev/null | tail -1 | awk '{print $NF}' | tr -d "'")
+          if [ -z "$latest" ]; then
+            echo "::notice::framecast-runtime@$major isn't on npm yet: publish the first version by hand (see README)"; exit 0
+          fi
+          mkdir -p /tmp/pub && (cd /tmp/pub && npm pack "framecast-runtime@$latest" >/dev/null && tar xzf framecast-runtime-*.tgz)
+          if cmp -s v1.js /tmp/pub/package/v1.js; then echo "npm already has this runtime ($latest)"; exit 0; fi
+          npm version --no-git-tag-version "$(node -p "const [a,b,c]='$latest'.split('.');[a,b,+c+1].join('.')")"
+          npm publish --access public
+          curl -fsS "https://purge.jsdelivr.net/npm/framecast-runtime@$major/v1.js" || true

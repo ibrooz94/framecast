@@ -67,12 +67,12 @@ pub fn inspect(path: &Path) -> Result<HtmlInfo> {
 }
 
 /// A page written for the Framecast runtime: `<section>` scenes that either load the
-/// runtime script (`.../runtime/v1.js`) or set
+/// runtime script (`.../runtime/v1.js`, or the npm copy `framecast-runtime@1`) or set
 /// `data-dur`, and that don't define `window.video` themselves (reading it is fine).
 /// The host injects the runtime into these.
 pub fn uses_runtime(html: &str) -> bool {
     let tags = || html.split("<section").skip(1).map(|rest| &rest[..rest.find('>').unwrap_or(rest.len())]);
-    let loads_runtime = html.contains("runtime/v1.js");
+    let loads_runtime = html.contains("runtime/v1.js") || html.contains("framecast-runtime@");
     !defines_video(html) && tags().next().is_some() && (loads_runtime || tags().any(|t| attr(t, "data-dur").is_some()))
 }
 
@@ -347,7 +347,7 @@ mod tests {
             <script>const n = window.video.duration; if (window.video == null) {}</script>"#;
         assert!(uses_runtime(auto));
         // Only the jsDelivr fallback copy (e.g. a hand-edited page).
-        assert!(uses_runtime(r#"<script src="https://cdn.jsdelivr.net/gh/ibrooz94/framecast@main/runtime/v1.js"></script><section></section>"#));
+        assert!(uses_runtime(r#"<script src="https://cdn.jsdelivr.net/npm/framecast-runtime@1/v1.js"></script><section></section>"#));
         assert!(!uses_runtime("<section><h1>plain page</h1></section>"));
         assert!(!uses_runtime("<script src=\"x/runtime/v1.js\"></script><p>no scenes</p>"));
         assert_eq!(runtime_seconds(html), None); // the last scene's length is automatic

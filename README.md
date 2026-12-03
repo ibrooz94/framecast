@@ -14,7 +14,7 @@ and exports it as a video in any shape (16:9, 9:16, 1:1) from the same file.
 | Path | What |
 |---|---|
 | `web/runtime/` | The page runtime: a small engine plus a plugin registry. Source of truth. |
-| `runtime/v1.js` | The runtime built as one script (committed; served by jsDelivr as a fallback). |
+| `runtime/` | The runtime built as one script, `v1.js`, published to npm as `framecast-runtime` (the fallback pages load through jsDelivr). |
 | `web/` | The website (Astro): player, in-browser editor and exporter, prompt page. Deployed on Netlify (`netlify.toml`). |
 | `core/` | Rust renderer library and `framecast-cli`: drives headless Chromium over DevTools, renders frames in parallel tabs, pipes them to FFmpeg. |
 | `src-tauri/`, `ui/` | The desktop app (Tauri 2) and its plain HTML/CSS/JS front end. |
@@ -25,9 +25,9 @@ A Framecast page is plain HTML: `<section>` scenes, motion attributes like
 `data-in`, `data-count` or `data-bars`, and two script tags:
 ```html
 <script src="https://framecast.bruh.top/runtime/v1.js"></script>
-<script>window.Framecast||document.write('<script src="https://cdn.jsdelivr.net/gh/ibrooz94/framecast@main/runtime/v1.js"><\/script>')</script>
+<script>window.Framecast||document.write('<script src="https://cdn.jsdelivr.net/npm/framecast-runtime@1/v1.js"><\/script>')</script>
 ```
-The second line loads the same runtime from this repo through jsDelivr when the
+The second line loads the same runtime from npm through jsDelivr when the
 site is blocked (e.g. in some AI chat previews). If neither loads,
 `body > section ~ section { display: none }` leaves a still of the first scene.
 The full format is in `VIDEO-PROMPT.md`.
@@ -49,8 +49,9 @@ async; CSS `@keyframes` are seeked to `t`. During export the exporter sets
 
 ## Building
 **Runtime:** edit `web/runtime/`, then `npm run runtime` in `web/`. This rebuilds
-`web/public/runtime/` and `runtime/v1.js`; commit the latter (CI checks it and
-refreshes jsDelivr's cache).
+`web/public/runtime/` and `runtime/v1.js`; commit the latter. On `main`, the
+**Runtime** workflow checks it and, if it changed, publishes the next
+`framecast-runtime` 1.x to npm.
 
 **Website:**
 ```
