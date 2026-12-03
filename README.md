@@ -50,8 +50,8 @@ async; CSS `@keyframes` are seeked to `t`. During export the exporter sets
 ## Building
 **Runtime:** edit `web/runtime/`, then `npm run runtime` in `web/`. This rebuilds
 `web/public/runtime/` and `runtime/v1.js`; commit the latter. On `main`, the
-**Runtime** workflow checks it and, if it changed, publishes the next
-`framecast-runtime` 1.x to npm.
+**Runtime** workflow checks it and, if it changed, stages the next
+`framecast-runtime` 1.x on npm; approve it on npmjs.com (2FA) to make it public.
 
 **Website:**
 ```

@@ -2,8 +2,10 @@ name: Runtime
 
 # runtime/v1.js is the committed build of web/runtime/. It's published to npm as
 # framecast-runtime, which video pages load through jsDelivr when the site is blocked.
-# Checks the committed build is current; on main, publishes the next 1.x if it changed.
-# npm auth: trusted publishing (no token), set up on the package's npm settings page.
+# Checks the committed build is current; on main, stages the next 1.x on npm if it
+# changed. Staged versions go public only after a maintainer approves them with 2FA:
+# npmjs.com (package > Staged), or `npm stage list` then `npm stage approve <id>`.
+# npm auth: trusted publishing (OIDC, no token), set on the package's npm settings page.
 
 on:
   push:
@@ -12,6 +14,11 @@ on:
   pull_request:
     paths: ["web/runtime/**", "web/scripts/build-runtime.mjs", "runtime/**"]
   workflow_dispatch:
+    inputs:
+      force:
+        description: Stage a new version even if the runtime is unchanged
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -34,7 +41,7 @@ jobs:
       - name: Committed bundle matches the source
         run: git diff --exit-code runtime/v1.js || { echo "::error::Run 'npm run runtime' in web/ and commit runtime/v1.js"; exit 1; }
 
-      - name: Publish to npm if changed
+      - name: Stage on npm if changed
         if: github.event_name != 'pull_request'
         working-directory: runtime
         run: |
@@ -45,7 +52,7 @@ jobs:
             echo "::notice::framecast-runtime@$major isn't on npm yet: publish the first version by hand (see README)"; exit 0
           fi
           mkdir -p /tmp/pub && (cd /tmp/pub && npm pack "framecast-runtime@$latest" >/dev/null && tar xzf framecast-runtime-*.tgz)
-          if cmp -s v1.js /tmp/pub/package/v1.js; then echo "npm already has this runtime ($latest)"; exit 0; fi
+          if [ "${{ inputs.force }}" != "true" ] && cmp -s v1.js /tmp/pub/package/v1.js; then echo "npm already has this runtime ($latest)"; exit 0; fi
           npm version --no-git-tag-version "$(node -p "const [a,b,c]='$latest'.split('.');[a,b,+c+1].join('.')")"
-          npm publish --access public
-          curl -fsS "https://purge.jsdelivr.net/npm/framecast-runtime@$major/v1.js" || true
+          npm stage publish --access public
+          echo "::notice::Staged framecast-runtime@$(node -p "require('./package.json').version"). Approve it on npmjs.com (or npm stage approve) to make it public."
