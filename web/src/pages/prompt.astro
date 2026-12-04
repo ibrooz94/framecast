@@ -15,7 +15,7 @@ import example from "../../../examples/launch-teaser.md?raw";
       <ul class="tips">
         <li>Give the real words, numbers, names and links. The AI won't make them up; missing ones show as <code>[placeholders]</code>.</li>
         <li>Say the length, the main shape (9:16, 16:9 or 1:1) and the look, if you know them.</li>
-        <li>Drop the <code>.html</code> it gives you into the <a href="/">player</a>.</li>
+        <li>Drop the <code>.html</code> it gives you on this page, or into the <a href="/">player</a>.</li>
       </ul>
     </div>
 
@@ -36,6 +36,7 @@ import example from "../../../examples/launch-teaser.md?raw";
       </details>
     </div>
   </div>
+  <div class="overlay" id="overlay" hidden><p>Drop to open in the player</p></div>
 </Base>
 
 <style>
@@ -53,12 +54,16 @@ import example from "../../../examples/launch-teaser.md?raw";
   .actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .status { color: var(--muted); margin: 0; min-height: 1.5em; }
   summary { cursor: pointer; color: var(--muted); padding: 8px 0; }
+  .overlay { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center;
+             background: color-mix(in srgb, var(--paper) 88%, transparent); border: 3px dashed var(--ink); }
+  .overlay p { font: 700 1.6rem var(--display); letter-spacing: -0.02em; pointer-events: none; }
   pre { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin: 0;
         white-space: pre-wrap; word-break: break-word; font: 0.85rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
         max-height: 60vh; overflow: auto; }
 </style>
 
 <script>
+  import { HANDOFF_KEY } from "../lib/site";
   const prompt = document.getElementById("text")!.textContent ?? "";
   const script = document.getElementById("script") as HTMLTextAreaElement;
   const status = document.getElementById("status")!;
@@ -88,5 +93,29 @@ import example from "../../../examples/launch-teaser.md?raw";
     const s = script.value.trim();
     if (!s) { status.textContent = "Write your script first, or copy the prompt only."; script.focus(); return; }
     copy(`${prompt.trimEnd()}\n\n## My video\n\n${s}\n`, "Copied. Paste it into a new chat as one message.");
+  });
+
+  // Drop the .html the AI gave you here: it opens in the player.
+  const overlay = document.getElementById("overlay")!;
+  const hasFiles = (e: DragEvent) => [...(e.dataTransfer?.types ?? [])].includes("Files");
+  addEventListener("dragenter", (e) => { if (hasFiles(e)) { e.preventDefault(); overlay.hidden = false; } });
+  addEventListener("dragover", (e) => { if (hasFiles(e)) e.preventDefault(); });
+  overlay.addEventListener("dragleave", (e) => { if (e.target === overlay) overlay.hidden = true; });
+  addEventListener("drop", async (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    overlay.hidden = true;
+    const file = e.dataTransfer?.files[0];
+    if (!file) return;
+    if (!/\.html?$/i.test(file.name) && file.type !== "text/html") {
+      status.textContent = `“${file.name}” isn't an .html file. Drop the file the AI gave you.`;
+      return;
+    }
+    try {
+      sessionStorage.setItem(HANDOFF_KEY, JSON.stringify({ name: file.name, html: await file.text() }));
+      location.href = "/";
+    } catch {
+      status.textContent = "That file is too big to pass along. Open the player and drop it there.";
+    }
   });
 </script>

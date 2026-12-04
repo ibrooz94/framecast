@@ -1,4 +1,5 @@
 ---
+import { CONTACT_EMAIL, SUPPORT_URL } from "../lib/site";
 interface Props { title: string; description?: string; noindex?: boolean }
 const {
   title,
@@ -26,10 +27,6 @@ const jsonLd = {
     "Edit text, colours, alignment and timing",
   ],
 };
-// Footer contact and support. Put your Paystack (or Flutterwave/Selar) page link in
-// SUPPORT_URL to show "Buy me a coffee"; it stays hidden while empty.
-const CONTACT_EMAIL = "volume@bruh.top";
-const SUPPORT_URL = "https://myhappr.com/bruh";
 const links = [
   { href: "/", label: "Player" },
   { href: "/prompt", label: "Prompt" },
@@ -75,6 +72,12 @@ const links = [
       {links.map((l) => (
         <a href={l.href} aria-current={(l.href === "/" ? path === "/" : path.startsWith(l.href)) ? "page" : undefined}>{l.label}</a>
       ))}
+      {SUPPORT_URL && (
+        <a class="coffee" href={SUPPORT_URL} rel="noopener" target="_blank">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3" /></svg>
+          Buy me a coffee
+        </a>
+      )}
     </nav>
   </header>
   <main><slot /></main>
@@ -126,6 +129,13 @@ const links = [
                       border-bottom: 2px solid transparent; }
   header.site nav a:hover { color: var(--ink); }
   header.site nav a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--ink); }
+  header.site nav { align-items: center; }
+  header.site nav a.coffee { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; padding: 8px 14px;
+                             border: 1px solid var(--line); border-radius: 999px; color: var(--ink); background: var(--surface); }
+  header.site nav a.coffee:hover { border-color: var(--rec); color: var(--rec); }
+  header.site nav a.coffee svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  @media (max-width: 520px) { header.site nav a.coffee { font-size: 0; gap: 0; padding: 8px 10px; }
+                              header.site nav a.coffee svg { width: 20px; height: 20px; } }
   footer.site { max-width: 1160px; width: 100%; margin: 0 auto; padding: 20px 16px 28px; color: var(--muted); font-size: 0.9rem; }
   footer.site { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; }
   footer.site p { margin: 0; }

@@ -1,6 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import runtime from "../runtime-version.json";
+import { SUPPORT_URL } from "../lib/site";
 ---
 <Base title="Framecast: AI animation to MP4, free in your browser">
   <!-- Empty: what this is, and the one thing to do -->
@@ -99,6 +100,15 @@ import runtime from "../runtime-version.json";
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14" /></svg>
           Download again
         </a>
+        {SUPPORT_URL && (
+          <div class="thanks" id="thanks" hidden>
+            <p><strong>Your video is ready.</strong> Framecast is free and made by one person. If it saved you time, a coffee keeps it going.</p>
+            <a class="btn coffeeBtn" href={SUPPORT_URL} rel="noopener" target="_blank">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3" /></svg>
+              Buy me a coffee
+            </a>
+          </div>
+        )}
         <p class="meta hint">Drop another file anywhere to switch. Space plays and pauses.
           Blank preview? <button class="link" id="tab">Open the video in a new tab</button>.</p>
       </div>
@@ -243,6 +253,12 @@ import runtime from "../runtime-version.json";
   .wide { width: 100%; min-height: 52px; font-size: 1.02rem; }
   #exportBtn svg { fill: currentColor; }
   #downloadAgain svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .thanks { display: grid; gap: 10px; padding: 14px; border-radius: 10px; background: var(--surface); border: 1px solid var(--rec); }
+  .thanks p { margin: 0; font-size: 0.92rem; color: var(--muted); }
+  .thanks strong { color: var(--ink); }
+  .coffeeBtn { border-color: var(--rec); color: var(--rec); }
+  .coffeeBtn:hover { background: var(--rec); color: var(--rec-ink); border-color: var(--rec); }
+  .coffeeBtn svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   progress { width: 100%; height: 6px; accent-color: var(--rec); }
   .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   #exporting .row { font-size: 0.88rem; color: var(--muted); }
@@ -283,6 +299,7 @@ import runtime from "../runtime-version.json";
 
 <script>
   import { EditableVideo } from "../lib/editor";
+  import { HANDOFF_KEY } from "../lib/site";
 
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const runtimeUrl = new URL(`/runtime/v1.js?v=${(window as any).__runtimeHash}`, location.href).href;
@@ -700,6 +717,8 @@ import runtime from "../runtime-version.json";
       link.download = name.replace(/\.html?$/i, "") + `-${w}x${h}.mp4`;
       link.hidden = false;
       link.click();
+      const thanks = document.getElementById("thanks");
+      if (thanks) thanks.hidden = false;
       $("exportDone").textContent = `Saved ${link.download} · ${(blob.size / 1e6).toFixed(1)} MB · ${duration((performance.now() - started) / 1000)}. Didn't get it? Download it again.`;
     } catch (e) {
       $("exportDone").textContent = (e as Error).name === "AbortError" ? "Export cancelled." : `Export failed: ${(e as Error).message}`;
@@ -715,5 +734,17 @@ import runtime from "../runtime-version.json";
     if (link.href.startsWith("blob:")) URL.revokeObjectURL(link.href);
     link.removeAttribute("href");
     link.hidden = true;
+    const thanks = document.getElementById("thanks");
+    if (thanks) thanks.hidden = true;
   }
+
+  // A file dropped on another page (the prompt page) arrives here through sessionStorage.
+  try {
+    const raw = sessionStorage.getItem(HANDOFF_KEY);
+    if (raw) {
+      sessionStorage.removeItem(HANDOFF_KEY);
+      const { name: n, html } = JSON.parse(raw) as { name: string; html: string };
+      open(new File([html], n, { type: "text/html" }));
+    }
+  } catch {}
 </script>
